@@ -72,25 +72,32 @@ namespace PuertsGenerator
                     return GetTypeScriptName(genericInstanceType.GenericArguments[0]) + " | null";
                 }
                 var fullName = type.FullName == null ? type.ToString() : type.FullName;
-                var parts = fullName.Replace('+', '.').Split('`');
+                string parts = fullName.Replace('+', '.').Replace('`','$');
+                StringBuilder clsName = new StringBuilder();    
+                Stack<char> stack = new Stack<char>();
+                for(int i=0;i<parts.Length; i++)
+                {
+                    if (parts[i] == '<')
+                    {
+                        stack.Push('<');
+                    }
+                    else if (parts[i] == '>')
+                    {
+                        if (stack.Count > 0)
+                            stack.Pop();
+                    }
+                    else if (stack.Count == 0)
+                    {
+                        clsName.Append(parts[i]);
+                    }
+                }
                 var argTypenames = genericInstanceType.GenericArguments
                     .Select(x => GetTypeScriptName(x)).ToArray();
-                var pos = 0;
-                for(; pos < parts[1].Length; pos++)
-                {
-                    if (parts[1][pos] < '0' || parts[1][pos] > '9') break;
-                }
-                var clsName = parts[0] + '$' + parts[1].Substring(0, pos);
-                //if (type.IsNested)
-                //{
-                //    //Dictionary`2/Enumerator<TKey,TValue>
-                //    clsName += "." + fullName.Split('/')[1].Split('<')[0];
-                //}
                 if (type.IsNested)
                 {
-                    clsName = parts[0].Replace('/', '.') + '$' + parts[1].Replace('/', '.').Split('<')[0];
+                    clsName = clsName.Replace('/', '.');
                 }
-                return clsName + "<" + string.Join(", ", argTypenames) + ">";
+                return clsName.Append("<" + string.Join(", ", argTypenames) + ">").ToString();
             }
             else if (type.FullName == null)
             {
